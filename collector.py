@@ -299,6 +299,13 @@ def run_loop():
                     rebuild_index(); prune()
                     LOG.info("slot %s written: obs=%d strength=%s bins=%d", slot["slot"], slot["n_obs"],
                              f"{slot['strength']:.1f}" if slot["strength"] is not None else "NA", len(slot["bins"]))
+                    # 决策面板：随时段一起刷新并发布（失败不影响采集）
+                    try:
+                        import decision
+                        dec = decision.compute(); decision.write_json(decision.OUT, dec)
+                        LOG.info("decision updated (%s events)", len(dec["events"]))
+                    except Exception as e:
+                        LOG.warning("decision update failed: %s", e)
                     if PUBLISH:
                         publish()
                 else:

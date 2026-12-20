@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BTC 决策面板 · 规则化交易</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>BTC 决策面板 <span class="sub">已验证规则 × 当前结构 · <a href="index.html">挂单分布 →</a></span></h1>
+  <div id="bar">
+    <div class="kv"><span class="k">更新</span><span class="v" id="d-time">—</span></div>
+    <div class="kv"><span class="k">Binance</span><span class="v big" id="d-px">—</span></div>
+    <div class="kv"><span class="k">OKX 币本位</span><span class="v" id="d-okx">—</span></div>
+    <div class="kv"><span class="k">矛盾</span><span class="v" id="d-conflict">—</span></div>
+  </div>
+  <div id="verdict" class="verdict">读取中…</div>
+  <div id="events" class="events"></div>
+</header>
+
+<main>
+  <section>
+    <h2>状态 <span class="hint">括号内 = 历史优势（20 日均值 / 上涨概率；近 3 年）</span></h2>
+    <div id="chips" class="chips"></div>
+    <div class="grid2">
+      <table id="ma-table"><thead><tr><th>均线</th><th>已收</th><th>含今价预收</th><th>现价距</th></tr></thead><tbody></tbody></table>
+      <table id="fund-table"><tbody></tbody></table>
+    </div>
+  </section>
+
+  <section>
+    <h2>关键位 <span class="hint">按现价的距离排序 · 来自 4H 摆动点 / 日线均线 / 下跌段</span></h2>
+    <table id="levels"><thead><tr><th>位置</th><th>价格</th><th>距离</th><th>说明</th></tr></thead><tbody></tbody></table>
+  </section>
+
+  <section>
+    <h2>规则输出 <span class="hint">判断归判断，执行归执行：位置 / 止损 / 目标 / 盈亏比 / 下一观察点</span></h2>
+    <div id="rules" class="rules"></div>
+  </section>
+
+  <section>
+    <h2>结构 <span class="hint">日线最近高点之后的 4H 摆动点；a-b-c 按斐波那契校验；E 区 = 空单唯一有数据支持的区间</span></h2>
+    <div class="grid2">
+      <div><div class="sub-h">摆动点（4H，±6 根分形）</div><table id="swings"><thead><tr><th>时间</th><th>类型</th><th>价格</th></tr></thead><tbody></tbody></table></div>
+      <div>
+        <div class="sub-h">a-b-c 与回撤带（基于下跌段 <span id="decline-span"></span>）</div>
+        <table id="abc"><tbody></tbody></table>
+        <table id="zones"><thead><tr><th>区</th><th>价格</th><th>空头排列时胜率</th><th>盈亏比</th><th>期望(R)</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+    <div id="ma83" class="note"></div>
+  </section>
+
+  <section>
+    <h2>币本位仓位 / 强平计算器 <span class="hint">OKX BTC-USD-SWAP · 面值 100 USD/张 · 逐仓分层维持保证金 · <span id="inst-info"></span></span></h2>
+    <div class="calc">
+      <div class="calc-form">
+        <div class="sub-h">A. 新开仓（按风险预算定张数）</div>
+        <label>方向 <select id="np-dir"><option value="long">多</option><option value="short">空</option></select></label>
+        <label>入场 <input id="np-entry" type="number" step="0.1"></label>
+        <label>止损 <input id="np-stop" type="number" step="0.1"></label>
+        <label>目标 <input id="np-target" type="number" step="0.1"></label>
+        <label>账户 USD <input id="np-equity" type="number" value="10000"></label>
+        <label>单笔风险 % <input id="np-risk" type="number" value="1" step="0.25"></label>
+        <label>杠杆 <input id="np-lev" type="number" value="3" step="0.5"></label>
+        <div class="btns"><button id="np-fill">填入规则 A 的入场 / 止损 / T1</button><button id="np-calc">计算</button></div>
+        <div id="np-out" class="calc-out"></div>
+      </div>
+      <div class="calc-form">
+        <div class="sub-h">B. 现有持仓（强平价 + 平一半）</div>
+        <label>方向 <select id="ex-dir"><option value="long">多</option><option value="short">空</option></select></label>
+        <label>入场 <input id="ex-entry" type="number" step="0.1"></label>
+        <label>张数 <input id="ex-n" type="number" step="0.1"></label>
+        <label>杠杆 <input id="ex-lev" type="number" value="3" step="0.5"></label>
+        <label>现价 <input id="ex-px" type="number" step="0.1"></label>
+        <div class="btns"><button id="ex-calc">计算</button></div>
+        <div id="ex-out" class="calc-out"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="notes">
+    <h2>口径</h2>
+    <ul>
+      <li>所有"历史优势"来自 BTC 日线 2017-08 → 2026-12 的统一口径回测（信号后 N 期 vs 随机基线，蒙特卡洛 z 值），详见 ta-signal-backtest skill；江恩 / 斐波回撤 / 顶分型各类"确认"均 ≈ 基线，不作为信号。</li>
+      <li>规则 A：最后已收 4H 收盘站上最近确认的 4H 摆动高点且在 EMA50 上 → 回踩前高 / EMA20 进，止损近 3 根 4H 低点下方 0.3%，目标 = 上方下一个摆动高点、下跌段起点；4H 收盘 < EMA50 失效。</li>
+      <li>规则 B：日线 MA5 > MA10 且 DIF > 0；"金叉价" = 明日收盘需高于该值。规则 C：只在下跌段 0.786–1.0 回撤区、日线空头排列时考虑，止损区间上沿 +2.5%，目标段低点；历史胜率 33%、期望 ≈ 0，不是好交易，是"最少差"的空单位置。</li>
+      <li>摆动点为事后确认（分形需后续 K 线），显示的是结构，不是实时可成交价。计算器不含手续费与资金费；跳空 / 流动性不足时实际亏损可超过预算。</li>
+    </ul>
+  </section>
+</main>
+<script src="decision.js"></script>
+</body>
+</html>
