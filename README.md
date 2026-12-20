@@ -6,11 +6,18 @@
 
 ```
 collector.py        每分钟并行抓六所公开订单簿 → data/live.json；每 10 分钟聚合均值 → data/slot/<YYYYMMDD-HHMM>.json + data/index.json（保留 7 天）
-index.html          静态页面（纯 SVG，无外部依赖、无构建步骤）
-charts.js           实时深度梯 / 强弱指数时间线 / 最新时段 + 增减 / 墙表
-styles.css
-tests/              python3 -m unittest discover -s tests（分桶、共同范围、强弱、增减）
+decision.py         决策面板后端：日线均线/MACD/RSI、费率、4H 摆动结构与 a-b-c、回撤带、MA83 漂移、规则 A/B/C、翻转事件 → data/decision.json（采集器每时段时间刷新）
+calc.py             币本位逆势合约（BTC-USD-SWAP）仓位 / 强平 / 平一半 纯函数
+index.html          挂单分布页（纯 SVG，无外部依赖、无构建步骤）
+decision.html       决策面板 + 计算器页（decision.js）
+charts.js / styles.css
+tests/              python3 -m unittest discover -s tests（分桶、共同范围、强弱、增减、强平公式）
+publish.sh          时段落盘后自动提交并推送（GitHub Pages）
 ```
+
+## 推送（Hermes cron，no_agent）
+- `BTC 决策面板·翻转提醒`：每 10 分钟（:02/:12/…）运行 `profiles/qq3/scripts/btc_decision_notify.py`，只在均线排列 / MACD / RSI 超卖 / 费率≤0 / 规则 A·B·C 状态 / 关键位穿越 翻转时发摘要；采集器停摆 30 分钟后每 6 小时报警。
+- `BTC 决策面板·日报`：每天 08:05（日线收盘后）发完整摘要，可直接回复追问。
 
 ## 运行
 

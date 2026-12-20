@@ -16,6 +16,7 @@
   <key>EnvironmentVariables</key>
   <dict>
     <key>BTC_DEPTH_PROXY</key><string>http://127.0.0.1:7897</string>
+    <key>BTC_DEPTH_PUBLISH</key><string>1</string>
     <key>PYTHONUNBUFFERED</key><string>1</string>
   </dict>
   <key>RunAtLoad</key><true/>

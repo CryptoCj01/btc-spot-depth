@@ -324,9 +324,9 @@ def summary(dec):
     fmt = lambda v: format(int(v), ",") if v else "—"
     L = ["📊 BTC 决策面板 %s  现价 %s" % (dec["time"], fmt(dec["price"])), "结论：" + dec["verdict"]]
     L.append("均线 %s（预收 %s）| MACD %s | RSI %.0f%s | 费率7日 %+.3f%%（%d%% 分位）" % (
-        d["alignment"], d["alignment_provisional"], d["macd"], d["rsi"], " 超卖中" if d["oversold_active"] else "", f["mean7_pct"], f["pct"]))
+        d["alignment"], d["alignment_provisional"], d["macd"], d["rsi"], " 超卖下穿后10日内" if d["oversold_active"] else "", f["mean7_pct"], f["pct"]))
     L.append("关键位：前低高点 %s | 4H EMA50 %s | MA20 %s | MA83 %s（持平追平 %s 天）| 摆动低点 %s" % (
-        fmt(s["lower_high"]), fmt(s["ema50_4h"]), fmt(d["ma20"]), fmt(d["ma83"]), s["ma83_cross_days"].get("+0.0%/日"), s["last_low"][2] if s["last_low"] else "—"))
+        fmt(s["lower_high"]), fmt(s["ema50_4h"]), fmt(d["ma20"]), fmt(d["ma83"]), s["ma83_cross_days"].get("+0.0%/日"), fmt(s["last_low"][2]) if s["last_low"] else "—"))
     a = R["A"]
     line = "规则A 反弹多：" + a["status"]
     if a.get("entry"):
