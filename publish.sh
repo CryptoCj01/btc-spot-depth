@@ -10,7 +10,9 @@ if git diff --quiet && git diff --cached --quiet && [ -z "$(git ls-files --other
 fi
 git add -A
 git commit -q -m "data $(date '+%Y-%m-%d %H:%M')" || { echo "publish: commit failed"; exit 1; }
-if git push -q origin HEAD 2>/tmp/btc-depth-push.err; then
+# 本仓库直连 github.com 推送：忽略全局 insteadOf（它会把 github.com 改写到 gh-proxy 镜像，镜像会拿到 token），
+# 凭据与代理来自仓库级配置（credential.https://github.com.helper / http.proxy）。
+if GIT_CONFIG_GLOBAL=/dev/null git push -q origin HEAD 2>/tmp/btc-depth-push.err; then
   echo "publish: pushed $(date '+%H:%M')"
 else
   echo "publish: push failed: $(head -c 200 /tmp/btc-depth-push.err)"; exit 1
