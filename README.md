@@ -14,15 +14,22 @@ tests/              python3 -m unittest discover -s tests（分桶、共同范�
 
 ## 运行
 
+线上地址：**https://cryptocj01.github.io/btc-spot-depth/**（每 10 分钟时段落盘后自动推送；CDN 可能有几分钟延迟）
+
 ```bash
 # 本机已验证的通路：全部走代理 127.0.0.1:7897（Binance/Coinbase 直连被拒；OKX/Kraken/Upbit 直连不稳）
 export BTC_DEPTH_PROXY=http://127.0.0.1:7897     # 可选，默认即此值；设为空串则直连
 python3 collector.py                              # 前台循环
+BTC_DEPTH_PUBLISH=1 python3 collector.py          # 时段落盘后自动 git push（publish.sh）
 python3 collector.py --once                       # 抓一次并写 live.json（调试）
 python3 -m http.server 8787 --bind 127.0.0.1      # 另开一个终端，浏览器打开 http://127.0.0.1:8787/
 ```
 
 24×7 运行建议用 launchd（模板 `launchd/com.cryptolcj.btc-depth.plist`，按需改路径后 `launchctl load`）。Hermes 终端里要用 `terminal(background=true)` 而不是 `nohup`。
+
+### 推送到 GitHub 的注意
+
+本机全局 git 配置把 `https://github.com/` 改写到 `gh-proxy.com` 镜像（`url.insteadOf`），镜像主机没有凭据且会拿到 token。本仓库的处理：`publish.sh` 用 `GIT_CONFIG_GLOBAL=/dev/null` 跳过全局改写，凭据和代理用仓库级配置（`credential.https://github.com.helper = !gh auth git-credential`、`http.proxy = 127.0.0.1:7897`），直连 github.com 推送。换机器需重新 `gh auth login` 并重设这两项。
 
 ## 数据源（2026-12-20 实测）
 
