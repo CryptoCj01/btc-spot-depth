@@ -297,13 +297,11 @@ def compute():
     # --- 事件（与上次比较）
     prev = read_json(OUT) or {}
     cur_states = {"alignment": alignment, "macd": macd_state, "oversold": oversold_active, "funding_le0": fund["mean7"] <= 0,
-                  "A": A["status"], "B": B["status"], "C": C["status"], "above_lower_high": bool(lower_high and px >= lower_high),
-                  "above_ma20": px >= m_now["ma20"], "above_ma83": px >= m_now["ma83"], "above_last_low": bool(last_low and px >= last_low[2]),
+                  "A": A["status"], "B": B["status"], "C": C["status"],
                   "zoneE": (C.get("zones") and next(z["zone"] for z in C["zones"] if z["inside"])) or None}
     events = []
     ps = prev.get("states") or {}
-    names = {"alignment": "均线排列", "macd": "MACD", "oversold": "RSI 超卖(10日内)", "funding_le0": "费率7日≤0", "A": "规则A", "B": "规则B", "C": "规则C",
-             "above_lower_high": "价格≥前低高点", "above_ma20": "价格≥MA20", "above_ma83": "价格≥MA83", "above_last_low": "价格≥摆动低点", "zoneE": "所在回撤区"}
+    names = {"alignment": "均线排列", "macd": "MACD", "oversold": "RSI 超卖(10日内)", "funding_le0": "费率7日≤0", "A": "规则A", "B": "规则B", "C": "规则C", "zoneE": "所在回撤区"}
     for k, v in cur_states.items():
         if k in ps and ps[k] != v:
             events.append("%s：%s → %s" % (names[k], ps[k], v))

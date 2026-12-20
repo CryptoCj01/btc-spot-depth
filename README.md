@@ -16,7 +16,7 @@ publish.sh          时段落盘后自动提交并推送（GitHub Pages）
 ```
 
 ## 推送（Hermes cron，no_agent）
-- `BTC 决策面板·翻转提醒`：每 10 分钟（:02/:12/…）运行 `profiles/qq3/scripts/btc_decision_notify.py`，只在均线排列 / MACD / RSI 超卖 / 费率≤0 / 规则 A·B·C 状态 / 关键位穿越 翻转时发摘要；采集器停摆 30 分钟后每 6 小时报警。
+- 翻转提醒：每 4 小时（:02）运行 `profiles/qq3/scripts/btc_decision_notify.py`（读 decision.json；事件只含结构级变化：均线排列/MACD/RSI 超卖/费率≤0/规则 A·B·C/回撤区，不含价格穿越关键位；notify_state.json 去重 + 2 小时冷却；采集器停摆 30 分钟报警一次/6h）。
 - `BTC 决策面板·日报`：每天 08:05（日线收盘后）发完整摘要，可直接回复追问。
 
 ## 运行
