@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 24×7 运行采集器：改好路径后执行
+     launchctl load ~/Library/LaunchAgents/com.cryptolcj.btc-depth.plist
+     launchctl unload ~/Library/LaunchAgents/com.cryptolcj.btc-depth.plist   # 停止
+     日志：data/collector.log   进程若退出 10 秒后自动重启 -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.cryptolcj.btc-depth</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/python3</string>
+    <string>/Users/cryptolcj/btc-spot-depth/collector.py</string>
+  </array>
+  <key>WorkingDirectory</key><string>/Users/cryptolcj/btc-spot-depth</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>BTC_DEPTH_PROXY</key><string>http://127.0.0.1:7897</string>
+    <key>PYTHONUNBUFFERED</key><string>1</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ThrottleInterval</key><integer>10</integer>
+  <key>StandardOutPath</key><string>/Users/cryptolcj/btc-spot-depth/data/collector.log</string>
+  <key>StandardErrorPath</key><string>/Users/cryptolcj/btc-spot-depth/data/collector.log</string>
+</dict>
+</plist>

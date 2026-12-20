@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BTC 现货挂单分布 · 六所</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>BTC 现货挂单分布 <span class="sub">六所 · 10 分钟均值</span></h1>
+  <div id="livebar">
+    <div class="kv"><span class="k">时间</span><span class="v" id="lv-time">—</span></div>
+    <div class="kv"><span class="k">参考价</span><span class="v big" id="lv-ref">—</span></div>
+    <div class="kv"><span class="k">强弱指数</span><span class="v big" id="lv-str">—</span></div>
+    <div class="kv"><span class="k">±1% 买 / 卖</span><span class="v" id="lv-notional">—</span></div>
+    <div id="ex-chips"></div>
+  </div>
+</header>
+
+<main>
+  <section>
+    <div class="sec-head">
+      <h2>实时深度梯 <span class="hint">最近一分钟合并 · 按所堆叠 · 悬停看明细</span></h2>
+      <div class="ctrl" id="live-range">
+        <button data-r="0.005">±0.5%</button><button data-r="0.01" class="on">±1%</button><button data-r="0.03">±3%</button><button data-r="auto">全部</button>
+      </div>
+    </div>
+    <div id="live-chart" class="chart"></div>
+    <div id="live-legend" class="legend"></div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <h2>强弱指数时间线 <span class="hint">每时段 ±1% 买单金额占比，50 = 均衡 · 不是上涨概率</span></h2>
+      <div class="ctrl" id="hist-range"><button data-n="36">6h</button><button data-n="144" class="on">24h</button><button data-n="1008">7d</button></div>
+    </div>
+    <div id="hist-chart" class="chart"></div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <h2 id="slot-title">最新时段 <span class="hint">10 分钟均值 · 相对上一时段的增减（绿=买方增，红=卖方增）</span></h2>
+      <div class="ctrl"><span id="slot-ex"></span><span id="slot-range"><button data-r="0.01">±1%</button><button data-r="0.03" class="on">±3%</button><button data-r="auto">全部</button></span></div>
+    </div>
+    <div id="slot-chart" class="chart"></div>
+  </section>
+
+  <section>
+    <h2>最大的墙 <span class="hint">最新时段 · 金额为美元 · Δ 相对上一时段</span></h2>
+    <div class="walls">
+      <table id="walls-bid"><thead><tr><th>买墙价位</th><th>金额</th><th>Δ</th><th>所数</th></tr></thead><tbody></tbody></table>
+      <table id="walls-ask"><thead><tr><th>卖墙价位</th><th>金额</th><th>Δ</th><th>所数</th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+
+  <section class="notes">
+    <h2>统计口径</h2>
+    <ul>
+      <li>Binance / OKX / Bybit / Upbit 用 BTC/USDT，Coinbase / Kraken 用 BTC/USD，按 1 USDT ≈ 1 美元；时间 GMT+8。</li>
+      <li>每到整 10 分钟对刚结束的时段做均值，至少 8 次六所同步观测；每所先取时段内共同可见价格范围，再按绝对价格分桶（±$500 内 $20 一档，更远 $100 一档）。</li>
+      <li>强弱指数 = 以各所中间价为基准 ±1% 内买单金额占买卖挂单总金额的百分比。挂单均值不能跨时段累加；挂单变化不能区分撤单、成交或改价。</li>
+      <li>灰色 = 缺测或该价位未覆盖；带 <span class="partial">＊</span> = 只看得到部分挂单，金额是可见下限。时间缺口不补零、不沿用旧数。</li>
+    </ul>
+  </section>
+</main>
+<script src="charts.js"></script>
+</body>
+</html>
