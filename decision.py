@@ -189,6 +189,89 @@ def zones(hi, lo, ref_price=None):
     return out
 
 
+# ---------------------------------------------------------------- Wyckoff 日线背景
+WY_LICENSE = {"B箱体震荡": "中性：箱体两缘反向短线，中线多空不做",
+              "C弹簧确认": "多头优先",
+              "破位": "空头优先",
+              "D强势初现": "趋势多",
+              "区间无效": "空头优先（结构失效）",
+              "样本不足": "中性"}
+
+
+def wyckoff_phase(prev_sup, prev_phase, dh, dl, dc, n, dts):
+    """日线 Wyckoff 背景（每日收盘更新一次）。
+    近 60 根日线内：SC=最低点，AR=其后 30 根内最高点（阻力线），ST=AR 后最低点（须守住支撑）。
+    阶段状态机只用日线收盘价判定：破支撑 3 日内收回→C 弹簧；3 日不回→破位；收上阻力→D 强势初现。
+    C/D/破位 的许可在后续运行中保持，直到被对方事件覆盖。"""
+    W = 60
+    if n < W:
+        return {"phase": "样本不足", "license": WY_LICENSE["样本不足"]}
+    w0 = n - W
+    # 第一优先：旧支撑击穿判定（直接对上一期支撑做，插针低点不参与）
+    if prev_sup:
+        below_i = None; recovered = None
+        for i in range(w0, n):
+            if below_i is None and dc[i] < prev_sup * 0.995:
+                below_i = i
+            if below_i is not None and dc[i] >= prev_sup:
+                recovered = i; break
+        if below_i is not None:
+            held = n - 1 - below_i
+            if recovered is None and held >= 3:
+                return {"phase": "破位", "license": WY_LICENSE["破位"], "support": round(prev_sup),
+                        "note": "旧支撑 %.0f 下方已 %d 日未收回，吸筹假设作废" % (prev_sup, held)}
+            if recovered is not None and (recovered - below_i) <= 3:
+                return {"phase": "C弹簧确认", "license": WY_LICENSE["C弹簧确认"], "support": round(prev_sup),
+                        "spring_date": dts[recovered],
+                        "note": "%.0f 下方 %d 日内收回（%s）——最后支撑点" % (prev_sup, recovered - below_i, dts[recovered])}
+            if recovered is not None:
+                return {"phase": "B箱体重建", "license": WY_LICENSE["B箱体震荡"], "support": round(prev_sup),
+                        "note": "旧支撑下方超过 3 日后收回（%s），箱体重建" % dts[recovered]}
+            return {"phase": "C弹簧观察", "license": WY_LICENSE["样本不足"], "support": round(prev_sup),
+                    "note": "旧支撑 %.0f 下方第 %d 日，未满 3 日观察窗" % (prev_sup, held)}
+    # 第二步：区间识别（无击穿时，SC=窗口最低点）
+    isc = min(range(w0, max(w0 + 1, n - 3)), key=lambda i: dl[i])   # 排除最近 3 根：近端插针不许重定义支撑
+    sc = dl[isc]
+    end = min(n - 1, isc + 30)
+    if end <= isc + 1:
+        return {"phase": "样本不足", "license": WY_LICENSE["样本不足"]}
+    iar = max(range(isc + 1, end + 1), key=lambda i: dh[i])
+    ar = dh[iar]
+    st_i = min(range(iar + 1, n), key=lambda i: dl[i])
+    st = dl[st_i]
+    support, resistance = sc, ar
+    base = {"support": round(support), "resistance": round(resistance),
+            "sc_date": dts[isc], "ar_date": dts[iar], "st_date": dts[st_i],
+            "sc_price": round(sc), "ar_price": round(ar), "st_price": round(st)}
+    if not (st > support * 1.01):
+        base.update({"phase": "B箱体震荡", "license": WY_LICENSE["B箱体震荡"], "note": "AR 后低点贴近支撑，区间按双底处理"})
+        return base
+    # 常规状态机（C/D/破位 许可跨日保持）
+    state = prev_phase if prev_phase in ("C弹簧确认", "D强势初现", "破位") else "B箱体震荡"
+    license_ = WY_LICENSE.get(state, WY_LICENSE["B箱体震荡"])
+    below = None
+    for i in range(iar + 1, n):
+        c = dc[i]
+        if c > resistance:
+            if state != "D强势初现":
+                state = "D强势初现"; license_ = WY_LICENSE["D强势初现"]
+            below = None
+        elif c < support:
+            if below is None:
+                below = i
+            if i - below >= 3 and state != "破位":
+                state = "破位"; license_ = WY_LICENSE["破位"]
+        else:
+            if below is not None:
+                if (i - below) <= 3 and state != "破位":
+                    state = "C弹簧确认"; license_ = WY_LICENSE["C弹簧确认"]
+                elif state == "破位":
+                    state = "B箱体震荡"; license_ = WY_LICENSE["B箱体震荡"]
+                below = None
+    base.update({"phase": state, "license": license_})
+    return base
+
+
 # ---------------------------------------------------------------- 主计算
 def compute():
     D, H4, px, okx = fetch_market()
@@ -296,12 +379,14 @@ def compute():
     else: verdict = "状态未给出明确规则，等下一根日线 / 4H 收盘"
     # --- 事件（与上次比较）
     prev = read_json(OUT) or {}
+    prev_wy = prev.get("wyckoff") or {}
+    wy = wyckoff_phase(prev_wy.get("support"), prev_wy.get("phase"), dh, dl, dc, n, [ts_cst(k[0]) for k in D])
     cur_states = {"alignment": alignment, "macd": macd_state, "oversold": oversold_active, "funding_le0": fund["mean7"] <= 0,
-                  "A": A["status"], "B": B["status"], "C": C["status"],
+                  "A": A["status"], "B": B["status"], "C": C["status"], "wyckoff": wy["phase"],
                   "zoneE": (C.get("zones") and next(z["zone"] for z in C["zones"] if z["inside"])) or None}
     events = []
     ps = prev.get("states") or {}
-    names = {"alignment": "均线排列", "macd": "MACD", "oversold": "RSI 超卖(10日内)", "funding_le0": "费率7日≤0", "A": "规则A", "B": "规则B", "C": "规则C", "zoneE": "所在回撤区"}
+    names = {"alignment": "均线排列", "macd": "MACD", "oversold": "RSI 超卖(10日内)", "funding_le0": "费率7日≤0", "A": "规则A", "B": "规则B", "C": "规则C", "wyckoff": "Wyckoff背景", "zoneE": "所在回撤区"}
     for k, v in cur_states.items():
         if k in ps and ps[k] != v:
             events.append("%s：%s → %s" % (names[k], ps[k], v))
@@ -314,6 +399,7 @@ def compute():
                           "big_leg": big, "zones_full": zones(full["hi"], full["lo"], px) if full else [], "zones_big": zones(big["hi"], big["lo"], px) if big else [],
                           "ema20_4h": round(e20_4h), "ema50_4h": round(e50_4h), "ma83_cross_days": cross},
             "rules": {"A": A, "B": B, "C": C}, "verdict": verdict, "conflict": conflict, "edges": EDGES, "instrument": fetch_instrument(),
+            "wyckoff": wy,
             "states": cur_states, "events": events, "prev_time": prev.get("time")}
 
 
@@ -336,6 +422,9 @@ def summary(dec):
     if "zoneE_lo" in c:
         line += "  区间 %d–%d 止 %d 标 %d（R:R %.2f，历史胜率 33%%）" % (c["zoneE_lo"], c["zoneE_hi"], c["stop"], c["target"], c["rr"])
     L.append(line)
+    w = dec["wyckoff"]
+    L.append("背景：Wyckoff %s（箱体 %s–%s）→ 4H 许可：%s%s" % (
+        w["phase"], fmt(w["support"]), fmt(w["resistance"]), w["license"], ("；" + w["note"]) if w.get("note") else ""))
     if dec["events"]:
         L.append("⚠️ 翻转：" + "；".join(dec["events"]))
     return "\n".join(L)

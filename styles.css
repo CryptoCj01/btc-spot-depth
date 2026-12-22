@@ -57,3 +57,4 @@ a{color:var(--ref);text-decoration:none}
 #levels td.res{color:var(--ask)}#levels td.sup{color:var(--bid)}#levels td.pivot{color:var(--ref)}#levels td.stop{color:#ff9f43}
 #zones tr.inside{background:#2a2412}
 @media (max-width:900px){.grid2,.calc{grid-template-columns:1fr}}
+.wyckoff{margin-top:6px;font-size:13px;color:#c9d4dd;padding:6px 10px;border:1px dashed var(--line);border-radius:4px;line-height:1.5}

@@ -18,6 +18,12 @@
     $('verdict').textContent = '结论：' + D.verdict;
     const ev = $('events'); ev.innerHTML = D.events && D.events.length ? '⚠️ 自 ' + (D.prev_time || '上次') + ' 翻转：' + D.events.map(e => `<span>${e}</span>`).join('') : '';
   }
+  function renderWyckoff() {
+    const w = D.wyckoff; if (!w || !w.phase) return;
+    const col = w.phase.includes("弹簧") || w.phase.includes("D") ? BID : w.phase.includes("破位") || w.phase.includes("无效") ? ASK : REF;
+    $('wyckoff').innerHTML = `Wyckoff 背景（日线收盘判定）：<b style="color:${col}">${w.phase}</b> · 箱体 ${fmt(w.support)} – ${fmt(w.resistance)}（SC ${w.sc_date} ${fmt(w.sc_price)} → AR ${w.ar_date} ${fmt(w.ar_price)} → ST ${w.st_date} ${fmt(w.st_price)}）→ 4H 许可：<b style="color:${col}">${w.license}</b>${w.note ? `<span class="muted"> · ${w.note}</span>` : ''}`;
+  }
+
   function renderChips() {
     const d = D.daily, f = D.funding, E = D.edges;
     const al = E.alignment[d.alignment] || {}, mc = E.macd[d.macd] || {};
@@ -122,7 +128,7 @@
   // ------------------------------------------------------------ 装载
   async function load() {
     try { D = await (await fetch('data/decision.json' + bust(), { cache: 'no-store' })).json(); } catch (e) { $('verdict').textContent = '读取失败：' + e.message; return; }
-    renderHeader(); renderChips(); renderLevels(); renderRules(); renderStructure();
+    renderHeader(); renderWyckoff(); renderChips(); renderLevels(); renderRules(); renderStructure();
     $('inst-info').textContent = `1 张 = ${D.instrument.ctVal} ${D.instrument.ctValCcy}，${D.instrument.lotSz} 张起，${D.instrument.tiers.length} 档分层（第 1 档 ≤${fmt(D.instrument.tiers[0].maxSz)} 张 mmr ${D.instrument.tiers[0].mmr * 100}%）`;
     if (!$('np-entry').value && D.rules.A.entry) fillA();
     if (!$('ex-px').value) $('ex-px').value = D.okx_swap || D.price;
