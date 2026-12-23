@@ -422,9 +422,10 @@ def summary(dec):
     if "zoneE_lo" in c:
         line += "  区间 %d–%d 止 %d 标 %d（R:R %.2f，历史胜率 33%%）" % (c["zoneE_lo"], c["zoneE_hi"], c["stop"], c["target"], c["rr"])
     L.append(line)
-    w = dec["wyckoff"]
-    L.append("背景：Wyckoff %s（箱体 %s–%s）→ 4H 许可：%s%s" % (
-        w["phase"], fmt(w["support"]), fmt(w["resistance"]), w["license"], ("；" + w["note"]) if w.get("note") else ""))
+    w = dec.get("wyckoff") or {}
+    if w:
+        L.append("背景：Wyckoff %s（箱体 %s–%s）→ 4H 许可：%s%s" % (
+            w.get("phase"), fmt(w.get("support")), fmt(w.get("resistance")), w.get("license"), ("；" + w["note"]) if w.get("note") else ""))
     if dec["events"]:
         L.append("⚠️ 翻转：" + "；".join(dec["events"]))
     return "\n".join(L)

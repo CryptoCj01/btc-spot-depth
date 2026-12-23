@@ -299,11 +299,15 @@ def run_loop():
                     rebuild_index(); prune()
                     LOG.info("slot %s written: obs=%d strength=%s bins=%d", slot["slot"], slot["n_obs"],
                              f"{slot['strength']:.1f}" if slot["strength"] is not None else "NA", len(slot["bins"]))
-                    # 决策面板：随时段一起刷新并发布（失败不影响采集）
+                    # 决策面板：随时段一起刷新并发布（子进程跑，永远用最新代码且崩溃不影响采集）
                     try:
-                        import decision
-                        dec = decision.compute(); decision.write_json(decision.OUT, dec)
-                        LOG.info("decision updated (%s events)", len(dec["events"]))
+                        r = subprocess.run([sys.executable, os.path.join(ROOT, "decision.py")],
+                                           capture_output=True, text=True, timeout=240,
+                                           env={**os.environ, "PYTHONPATH": ""})
+                        if r.returncode == 0:
+                            LOG.info("decision updated: %s", (r.stdout.strip().splitlines() or [""])[0][:60])
+                        else:
+                            LOG.warning("decision update failed rc=%d: %s", r.returncode, (r.stderr or "")[-200:])
                     except Exception as e:
                         LOG.warning("decision update failed: %s", e)
                     if PUBLISH:
