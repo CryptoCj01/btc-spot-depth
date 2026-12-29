@@ -11,6 +11,7 @@
 用法：python3 collector.py            # 前台循环
       python3 collector.py --once    # 抓一次并写 live.json（调试）
 """
+import collections
 import datetime
 import glob
 import json
@@ -270,6 +271,7 @@ def publish():
 
 # ---------------------------------------------------------------- 主循环
 def run_loop():
+    IMB_HIST = collections.deque(maxlen=30)  # 顶档失衡滚动窗（分钟级）
     ensure_dirs()
     window = []   # 当前时段的观测
     LOG.info("collector started, proxy=%s, %d exchanges", PROXY, len(EXCHANGES))
@@ -317,6 +319,20 @@ def run_loop():
             else:
                 window.append(snaps)
             live = summarize_live(snaps)
+            if live.get("strength") is not None:
+                imb = live["strength"] * 2 - 100
+                IMB_HIST.append(imb)
+                tail = list(IMB_HIST)[-5:]
+                ma5 = sum(tail) / len(tail)
+                sign = 1 if imb > 0 else (-1 if imb < 0 else 0)
+                streak = 0
+                for v in reversed(IMB_HIST):
+                    if (v > 0) - (v < 0) == sign:
+                        streak += 1
+                    else:
+                        break
+                live["imb"] = {"now": round(imb, 1), "ma5": round(ma5, 1),
+                               "streak": streak, "dir": ("+" if sign > 0 else ("-" if sign < 0 else "0"))}
             write_json(os.path.join(DATA, "live.json"), live)
             errs = live["errors"]
             ok = len(live["exchanges"])
