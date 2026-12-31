@@ -383,7 +383,7 @@ def compute():
     wy = wyckoff_phase(prev_wy.get("support"), prev_wy.get("phase"), dh, dl, dc, n, [ts_cst(k[0]) for k in D])
     cur_states = {"alignment": alignment, "macd": macd_state, "oversold": oversold_active, "funding_le0": fund["mean7"] <= 0,
                   "A": A["status"], "B": B["status"], "C": C["status"], "wyckoff": wy["phase"],
-                  "zoneE": (C.get("zones") and next(z["zone"] for z in C["zones"] if z["inside"])) or None}
+                  "zoneE": (C.get("zones") and next((z["zone"] for z in C["zones"] if z["inside"]), None)) or None}
     events = []
     ps = prev.get("states") or {}
     names = {"alignment": "均线排列", "macd": "MACD", "oversold": "RSI 超卖(10日内)", "funding_le0": "费率7日≤0", "A": "规则A", "B": "规则B", "C": "规则C", "wyckoff": "Wyckoff背景", "zoneE": "所在回撤区"}
