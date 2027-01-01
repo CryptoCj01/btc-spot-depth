@@ -237,6 +237,13 @@ def wyckoff_phase(prev_sup, prev_phase, dh, dl, dc, n, dts):
         return {"phase": "样本不足", "license": WY_LICENSE["样本不足"]}
     iar = max(range(isc + 1, end + 1), key=lambda i: dh[i])
     ar = dh[iar]
+    if iar >= n - 1:
+        # AR 出现在最新已收 K（如创新高的反弹）——ST 尚无后续 K 可验证，先按区间上沿处理
+        return {"phase": "B箱体震荡", "license": WY_LICENSE["B箱体震荡"],
+                "support": round(dl[isc]), "resistance": round(dh[iar]),
+                "sc_date": dts[isc], "ar_date": dts[iar],
+                "sc_price": round(dl[isc]), "ar_price": round(dh[iar]),
+                "note": "AR %.0f 出现在最新已收 K——ST 尚无后续 K 验证，箱体上沿以 AR 为准" % dh[iar]}
     st_i = min(range(iar + 1, n), key=lambda i: dl[i])
     st = dl[st_i]
     support, resistance = sc, ar
